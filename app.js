@@ -62,6 +62,15 @@
   var hotovo = document.getElementById('hotovo');
   var hotovoText = document.getElementById('hotovo-text');
   var velkost = form.querySelector('.velkost');
+  var ZAZNAM = 'https://buy.stripe.com/3cI9ATgzF9TjfXu2fJ0Ba09';
+  if (/[?&]zaznam=zaplateny/.test(location.search)) { document.getElementById('zaznam-dakujeme').hidden = false; }
+  // UTM a zdroj aj do platby za zaznam
+  document.querySelectorAll('a[data-zaznam]').forEach(function (a) {
+    var u = new URL(ZAZNAM); var q = new URLSearchParams(location.search);
+    if (q.get('utm_source')) u.searchParams.set('utm_source', q.get('utm_source'));
+    if (q.get('utm_campaign')) u.searchParams.set('utm_campaign', q.get('utm_campaign'));
+    a.href = u.toString();
+  });
 
   function prepniOsobne() {
     polia.hidden = !osobne.checked;
@@ -129,6 +138,12 @@
         return ukazChybu('Tento e-mail už je zaregistrovaný. Vstupenku už máte.', form.email);
       }
       if (!r.ok) throw new Error(r.status);
+      if (telo.zaznam_zaujem) {
+        var u = new URL(ZAZNAM);
+        u.searchParams.set('prefilled_email', email);
+        location.href = u.toString();
+        return;
+      }
       form.hidden = true;
       hotovoText.textContent = jeOsobne
         ? 'Online účasť máte istú. O mieste v sále AlmaCareer vám napíšeme e-mailom. Odkaz na vysielanie pošleme deň vopred.'

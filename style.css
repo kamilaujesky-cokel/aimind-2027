@@ -291,3 +291,12 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;op
 .hero-kapacita{display:block}
 .hero-kap-polozka{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 @media (max-width:900px){.hero-kap-online{display:block;margin:4px 0 0 20px;opacity:.8}}
+
+/* zaznam */
+.hodnota-cta{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:28px}
+.hodnota-link{color:rgba(242,241,236,.8);font-weight:600;text-underline-offset:4px}
+.hodnota .sekcia-uvod+.sekcia-uvod{margin-top:14px}
+.s-tma .btn-biely{border-color:var(--atrament);box-shadow:4px 4px 0 var(--zelena)}
+.zaznam-dakujeme{background:var(--biela);color:var(--atrament);border-radius:var(--r);padding:18px 20px;margin-bottom:28px!important;font-weight:600;font-size:17px!important;opacity:1!important}
+.zaznam-dakujeme .nalepka{margin-right:8px;background:var(--zelena);box-shadow:none}
+.otazky details a{font-weight:700}
