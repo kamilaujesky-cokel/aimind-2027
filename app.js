@@ -1,34 +1,84 @@
 (function () {
+  // navigacia: po hero prepne na papier
   var nav = document.querySelector('.nav');
   var hero = document.querySelector('.hero');
+  var mobilCta = document.getElementById('mobil-cta');
+  var reg = document.getElementById('registracia');
   function onScroll() {
     nav.classList.toggle('scrolled', window.scrollY > hero.offsetHeight - 60);
+    var r = reg.getBoundingClientRect();
+    var vRegistracii = r.top < innerHeight && r.bottom > 0;
+    mobilCta.classList.toggle('ukaz', window.scrollY > hero.offsetHeight * 0.8 && !vRegistracii);
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  // perforacia vstupenky na hrane kazdej sekcie vo farbe predoslej plochy
+  var plochy = [].slice.call(document.querySelectorAll('main > section, main > .odpocet-pas, .pata'));
+  for (var i = 1; i < plochy.length; i++) {
+    var pred = getComputedStyle(plochy[i - 1]).backgroundColor;
+    var teraz = getComputedStyle(plochy[i]).backgroundColor;
+    if (pred !== teraz) { plochy[i].classList.add('perf'); plochy[i].style.setProperty('--pred', pred); }
+  }
+
+  // odpocet do 11. 2. 2027 9:30 (Bratislava)
+  var start = new Date('2027-02-11T09:30:00+01:00').getTime();
+  var odpocty = document.querySelectorAll('[data-odpocet]');
+  function dvojmiestne(n) { return (n < 10 ? '0' : '') + n; }
+  function tik() {
+    var zost = Math.max(0, start - Date.now());
+    var d = Math.floor(zost / 864e5), h = Math.floor(zost / 36e5) % 24, m = Math.floor(zost / 6e4) % 60, s = Math.floor(zost / 1e3) % 60;
+    odpocty.forEach(function (o) {
+      o.querySelector('[data-d]').textContent = d;
+      o.querySelector('[data-h]').textContent = dvojmiestne(h);
+      o.querySelector('[data-m]').textContent = dvojmiestne(m);
+      o.querySelector('[data-s]').textContent = dvojmiestne(s);
+    });
+  }
+  tik(); setInterval(tik, 1000);
+
+  // kapacita sály: ukazujeme az od 40 ziadosti, aby nizke cislo neodradzalo
+  var KAPACITA = 120, PRAH = 40;
+  fetch(window.AIMIND.url + '/rest/v1/rpc/aimind_pocet', {
+    method: 'POST',
+    headers: { 'apikey': window.AIMIND.key, 'Content-Type': 'application/json' },
+    body: '{}'
+  }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+    if (!p || p.osobne < PRAH) return;
+    var box = document.querySelector('[data-kapacita]');
+    var pct = Math.min(100, Math.round(p.osobne / KAPACITA * 100));
+    box.querySelector('[data-kapacita-text]').textContent = p.osobne >= KAPACITA
+      ? 'Záujem o sálu už prevyšuje kapacitu (' + p.osobne + ' žiadostí na 120 miest). Online miesto máte isté.'
+      : 'O miesto v sále požiadalo ' + p.osobne + ' ľudí. Zostáva ' + (KAPACITA - p.osobne) + ' miest.';
+    box.hidden = false;
+    requestAnimationFrame(function () { box.querySelector('[data-kapacita-pruh]').style.width = pct + '%'; });
+  }).catch(function () {});
+
+  // formular
   var form = document.getElementById('formular');
   var osobne = document.getElementById('osobne');
   var polia = document.getElementById('osobne-polia');
   var chyba = document.getElementById('chyba');
   var hotovo = document.getElementById('hotovo');
   var hotovoText = document.getElementById('hotovo-text');
+  var velkost = form.querySelector('.velkost');
 
-  osobne.addEventListener('change', function () {
+  function prepniOsobne() {
     polia.hidden = !osobne.checked;
-    polia.querySelectorAll('input[name=firma], input[name=pozicia], select').forEach(function (el) {
-      el.required = osobne.checked;
-    });
+  }
+  osobne.addEventListener('change', prepniOsobne);
+  document.querySelectorAll('[data-osobne-cta]').forEach(function (a) {
+    a.addEventListener('click', function () { osobne.checked = true; prepniOsobne(); });
   });
 
   function ukazChybu(text, pole) {
     chyba.textContent = text;
     chyba.hidden = false;
-    if (pole) { pole.classList.add('chybne'); pole.focus(); }
+    if (pole) { pole.classList.add('chybne'); if (pole.focus) pole.focus(); }
   }
-
   form.addEventListener('input', function (e) {
-    e.target.classList && e.target.classList.remove('chybne');
+    if (e.target.classList) e.target.classList.remove('chybne');
+    velkost.classList.remove('chybne');
     chyba.hidden = true;
   });
 
@@ -36,17 +86,17 @@
     e.preventDefault();
     chyba.hidden = true;
     var d = new FormData(form);
-    if (d.get('web')) return; // medovy hrniec pre botov
+    if (d.get('web')) return;
 
     var meno = (d.get('meno') || '').trim();
     var email = (d.get('email') || '').trim();
     if (meno.length < 2) return ukazChybu('Napíšte, prosím, meno a priezvisko.', form.meno);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ukazChybu('Skontrolujte, prosím, e-mail.', form.email);
+    if (!d.get('velkost_firmy')) { velkost.classList.add('chybne'); velkost.scrollIntoView({ block: 'center', behavior: 'smooth' }); return ukazChybu('Vyberte, prosím, koľko ľudí je vo vašej firme.'); }
     var jeOsobne = osobne.checked;
     if (jeOsobne) {
       if (!(d.get('firma') || '').trim()) return ukazChybu('Pri osobnej účasti doplňte, prosím, firmu.', form.firma);
       if (!(d.get('pozicia') || '').trim()) return ukazChybu('Pri osobnej účasti doplňte, prosím, pozíciu.', form.pozicia);
-      if (!d.get('velkost_firmy')) return ukazChybu('Vyberte, prosím, veľkosť firmy.', form.velkost_firmy);
     }
     if (!form.suhlas.checked) return ukazChybu('Bez súhlasu so spracovaním údajov vás nevieme zaregistrovať.', form.suhlas);
 
@@ -56,11 +106,12 @@
     var telo = {
       meno: meno,
       email: email,
+      velkost_firmy: d.get('velkost_firmy'),
       osobne: jeOsobne,
       firma: jeOsobne ? (d.get('firma') || '').trim() : null,
       pozicia: jeOsobne ? (d.get('pozicia') || '').trim() : null,
-      velkost_firmy: jeOsobne ? d.get('velkost_firmy') : null,
       ciel: jeOsobne ? ((d.get('ciel') || '').trim() || null) : null,
+      zaznam_zaujem: !!form.zaznam_zaujem.checked,
       utm: Object.keys(utm).length ? utm : null,
       suhlas: true
     };
@@ -70,16 +121,12 @@
     try {
       var r = await fetch(window.AIMIND.url + '/rest/v1/aimind_registracie', {
         method: 'POST',
-        headers: {
-          'apikey': window.AIMIND.key,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
-        },
+        headers: { 'apikey': window.AIMIND.key, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
         body: JSON.stringify(telo)
       });
       if (r.status === 409) {
         btn.disabled = false;
-        return ukazChybu('Tento e-mail už je zaregistrovaný. Ak chcete niečo zmeniť, odpovedzte na potvrdzovací e-mail.', form.email);
+        return ukazChybu('Tento e-mail už je zaregistrovaný. Vstupenku už máte.', form.email);
       }
       if (!r.ok) throw new Error(r.status);
       form.hidden = true;
