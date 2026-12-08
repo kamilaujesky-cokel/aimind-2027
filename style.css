@@ -300,3 +300,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;op
 .zaznam-dakujeme{background:var(--biela);color:var(--atrament);border-radius:var(--r);padding:18px 20px;margin-bottom:28px!important;font-weight:600;font-size:17px!important;opacity:1!important}
 .zaznam-dakujeme .nalepka{margin-right:8px;background:var(--zelena);box-shadow:none}
 .otazky details a{font-weight:700}
+
+/* zaznam len vo formulari, zjavne nepovinny */
+.zaznam-blok{border:2px dashed rgba(18,18,18,.35);border-radius:var(--r);padding:16px 14px 14px;position:relative;margin-top:6px}
+.zaznam-nepovinne{position:absolute;top:-13px;left:12px;background:var(--papier);padding:0 8px;font-weight:800;font-size:14px;color:var(--grafit)}
+.zaznam-volba{font-weight:600!important}

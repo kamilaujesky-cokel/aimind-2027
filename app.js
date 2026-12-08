@@ -141,6 +141,8 @@
       if (telo.zaznam_zaujem) {
         var u = new URL(ZAZNAM);
         u.searchParams.set('prefilled_email', email);
+        if (utm.utm_source) u.searchParams.set('utm_source', utm.utm_source);
+        if (utm.utm_campaign) u.searchParams.set('utm_campaign', utm.utm_campaign);
         location.href = u.toString();
         return;
       }
