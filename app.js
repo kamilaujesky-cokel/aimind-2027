@@ -63,7 +63,14 @@
   var hotovoText = document.getElementById('hotovo-text');
   var velkost = form.querySelector('.velkost');
   var ZAZNAM = 'https://buy.stripe.com/3cI9ATgzF9TjfXu2fJ0Ba09';
-  if (/[?&]zaznam=zaplateny/.test(location.search)) { document.getElementById('zaznam-dakujeme').hidden = false; }
+  if (/[?&]zaznam=zaplateny/.test(location.search)) {
+    var zd = document.getElementById('zaznam-dakujeme');
+    zd.hidden = false;
+    var zb = document.getElementById('zdielaj');
+    zb.classList.add('zdielaj-karta');
+    zd.parentNode.insertBefore(zb, zd.nextSibling);
+    zdielanie();
+  }
   // UTM a zdroj aj do platby za zaznam
   document.querySelectorAll('a[data-zaznam]').forEach(function (a) {
     var u = new URL(ZAZNAM); var q = new URLSearchParams(location.search);
@@ -71,6 +78,42 @@
     if (q.get('utm_campaign')) u.searchParams.set('utm_campaign', q.get('utm_campaign'));
     a.href = u.toString();
   });
+
+  // zdielanie: kazdy kanal ma vlastne UTM, ref = prvych 8 znakov SHA-256 e-mailu (kto pozval)
+  async function refKod(email) {
+    if (!(window.crypto && crypto.subtle)) return '';
+    var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase()));
+    return [].slice.call(new Uint8Array(h)).slice(0, 4).map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+  }
+  function odkaz(kanal) {
+    var u = new URL('https://aimind.sk/');
+    u.searchParams.set('utm_source', 'zdielanie');
+    u.searchParams.set('utm_medium', kanal);
+    u.searchParams.set('utm_campaign', 'aimind-pozvanka');
+    var ref = ''; try { ref = localStorage.getItem('aimind_ref') || ''; } catch (e) {}
+    if (ref) u.searchParams.set('ref', ref);
+    return u.toString();
+  }
+  var POZVANKA = 'AI Mind 2027: ranný event o tom, ako využiť AI v práci v roku 2027. Štvrtok 11. 2. v Bratislave aj online, vstup zadarmo. Ja už mám vstupenku, zaregistruj sa tu:';
+  function zdielanie() {
+    var box = document.getElementById('zdielaj');
+    var set = function (k, href) { var a = box.querySelector('[data-zdielaj=' + k + ']'); if (a) a.href = href; };
+    set('whatsapp', 'https://wa.me/?text=' + encodeURIComponent(POZVANKA + ' ' + odkaz('whatsapp')));
+    set('linkedin', 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(odkaz('linkedin')));
+    set('facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(odkaz('facebook')));
+    set('email', 'mailto:?subject=' + encodeURIComponent('Poď na AI Mind 2027 (11. 2., zadarmo)') + '&body=' + encodeURIComponent('Ahoj,\n\n' + POZVANKA + '\n' + odkaz('email') + '\n'));
+    var nat = box.querySelector('[data-zdielaj=nativne]');
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      nat.hidden = false;
+      nat.onclick = function () { navigator.share({ title: 'AI Mind 2027', text: POZVANKA, url: odkaz('nativne') }).catch(function () {}); };
+    }
+    box.querySelector('[data-zdielaj=kopirovat]').onclick = function () {
+      var t = POZVANKA + ' ' + odkaz('odkaz');
+      var hotovoKop = function () { var s = document.getElementById('zdielaj-skopirovane'); s.hidden = false; setTimeout(function () { s.hidden = true; }, 4000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(hotovoKop, function () { prompt('Skopírujte pozvánku:', t); });
+      else prompt('Skopírujte pozvánku:', t);
+    };
+  }
 
   function prepniOsobne() {
     polia.hidden = !osobne.checked;
@@ -110,7 +153,7 @@
     if (!form.suhlas.checked) return ukazChybu('Bez súhlasu so spracovaním údajov vás nevieme zaregistrovať.', form.suhlas);
 
     var utm = {};
-    new URLSearchParams(location.search).forEach(function (v, k) { if (/^utm_|^fbclid$|^gclid$/.test(k)) utm[k] = v; });
+    new URLSearchParams(location.search).forEach(function (v, k) { if (/^utm_|^fbclid$|^gclid$|^ref$/.test(k)) utm[k] = v; });
 
     var telo = {
       meno: meno,
@@ -139,6 +182,7 @@
       }
       if (!r.ok) throw new Error(r.status);
       if (telo.zaznam_zaujem) {
+        try { localStorage.setItem('aimind_ref', await refKod(email)); } catch (e2) {}
         var u = new URL(ZAZNAM);
         u.searchParams.set('prefilled_email', email);
         if (utm.utm_source) u.searchParams.set('utm_source', utm.utm_source);
@@ -146,6 +190,8 @@
         location.href = u.toString();
         return;
       }
+      try { localStorage.setItem('aimind_ref', await refKod(email)); } catch (e2) {}
+      zdielanie();
       form.hidden = true;
       hotovoText.textContent = jeOsobne
         ? 'Online účasť máte istú. O mieste v sále AlmaCareer vám napíšeme e-mailom. Odkaz na vysielanie pošleme deň vopred.'

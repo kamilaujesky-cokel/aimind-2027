@@ -305,3 +305,18 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;op
 .zaznam-blok{border:2px dashed rgba(18,18,18,.35);border-radius:var(--r);padding:16px 14px 14px;position:relative;margin-top:6px}
 .zaznam-nepovinne{position:absolute;top:-13px;left:12px;background:var(--papier);padding:0 8px;font-weight:800;font-size:14px;color:var(--grafit)}
 .zaznam-volba{font-weight:600!important}
+
+/* zdielanie po registracii */
+.zdielaj{display:grid;gap:14px;border-top:1px solid var(--linka);padding-top:22px;margin-top:6px}
+.zdielaj h4{font-size:24px;line-height:1.15;letter-spacing:-.01em}
+.zdielaj p{font-size:17px;color:var(--grafit)}
+.zdielaj-nativne{justify-self:start}
+.zdielaj-tlacidla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.zdielaj-tlacidla a,.zdielaj-tlacidla button{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border:2px solid var(--atrament);border-radius:999px;background:var(--biela);color:var(--atrament);font:700 16px/1.1 "Inter Tight",sans-serif;text-decoration:none;cursor:pointer;transition:background .12s}
+.zdielaj-tlacidla a:hover,.zdielaj-tlacidla button:hover{background:var(--zelena)}
+.zdielaj-tlacidla a:focus-visible,.zdielaj-tlacidla button:focus-visible{outline:3px solid var(--kobalt);outline-offset:2px}
+.zdielaj-tlacidla [data-zdielaj=kopirovat]{grid-column:1/-1}
+.zdielaj-skopirovane{font-weight:700;color:var(--atrament)!important}
+.zdielaj-karta{background:var(--papier);color:var(--atrament);border-radius:var(--r);padding:20px;margin-bottom:28px;border-top:0;opacity:1}
+.zdielaj-karta p{opacity:1}
+@media (min-width:901px){.zdielaj-tlacidla{grid-template-columns:repeat(4,1fr)}}
